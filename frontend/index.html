@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📚 Books Database Query Tool</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- DataTables CSS -->
+  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 40px 15px;
+      color: #fff;
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 20px;
+      padding: 30px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+      width: 100%;
+      max-width: 1100px;
+    }
+
+    h1 {
+      text-align: center;
+      font-weight: bold;
+      margin-bottom: 25px;
+      font-size: 2.2rem;
+    }
+
+    .query-box {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 25px;
+    }
+
+    .query-box input {
+      flex: 1;
+      border-radius: 12px;
+      border: none;
+      padding: 12px 15px;
+      font-size: 1rem;
+    }
+
+    .query-box button {
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-weight: bold;
+    }
+
+    #booksTable {
+      background-color: white;
+      color: #333;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    #booksTable thead {
+      background: linear-gradient(90deg, #764ba2, #667eea);
+      color: #fff;
+      font-size: 1rem;
+    }
+
+    #booksTable tbody tr:nth-child(odd) {
+      background-color: #f9f7fc; /* light lavender */
+    }
+
+    #booksTable tbody tr:nth-child(even) {
+      background-color: #f2f0fa; /* pastel gray-purple */
+    }
+
+    #booksTable tbody tr:hover {
+      background-color: #e0d7f7 !important; /* hover effect */
+      cursor: pointer;
+    }
+
+    .dataTables_wrapper .dataTables_paginate .paginate_button {
+      border-radius: 6px;
+      margin: 0 2px;
+      padding: 4px 10px;
+    }
+
+    .dataTables_wrapper .dataTables_filter input {
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="glass-card">
+  <h1>📚 Books Explorer</h1>
+
+  <!-- Query Input -->
+  <div class="query-box">
+    <input type="text" id="queryInput" placeholder="Enter your SQL query ">
+    <button class="btn btn-light text-dark" id="runQueryBtn">Run</button>
+  </div>
+
+  <!-- Results Table -->
+  <div id="resultContainer" class="table-responsive">
+    <table id="booksTable" class="table table-striped table-bordered display">
+      <thead></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- jQuery -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<!-- DataTables JS -->
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
+<script>
+let dataTable;
+
+document.getElementById("runQueryBtn").addEventListener("click", runQuery);
+
+async function runQuery() {
+  let query = document.getElementById('queryInput').value.trim();
+  if (!query) {
+    alert("Please enter a SQL query!");
+    return;
+  }
+
+  try {
+    const response = await fetch("http://127.0.0.1:5000/query", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query })
+    });
+
+    const data = await response.json();
+
+    if (data.status === "success") {
+      displayTable(data.data);
+    } else {
+      alert("Error: " + data.message);
+    }
+  } catch (error) {
+    alert("Error connecting to backend: " + error);
+  }
+}
+
+function displayTable(data) {
+  if (dataTable) {
+    dataTable.destroy();
+    $('#booksTable thead').empty();
+    $('#booksTable tbody').empty();
+  }
+
+  if (data.length === 0) {
+    $('#booksTable thead').append('<tr><th>No data found</th></tr>');
+    return;
+  }
+
+  // Build header
+  let headerRow = '<tr>';
+  Object.keys(data[0]).forEach(col => {
+    headerRow += `<th>${col}</th>`;
+  });
+  headerRow += '</tr>';
+  $('#booksTable thead').append(headerRow);
+
+  // Build body
+  data.forEach(row => {
+    let rowHtml = '<tr>';
+    Object.values(row).forEach(cell => {
+      rowHtml += `<td>${cell}</td>`;
+    });
+    rowHtml += '</tr>';
+    $('#booksTable tbody').append(rowHtml);
+  });
+
+  // Initialize DataTable
+  dataTable = $('#booksTable').DataTable({
+    pageLength: 10,
+    lengthMenu: [5, 10, 25, 50],
+    responsive: true,
+    order: []
+  });
+}
+</script>
+
+</body>
+</html>
